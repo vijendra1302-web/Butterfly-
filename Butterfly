@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Butterfly Premium</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* --- PREMIUM VARIABLES --- */
+        :root {
+            --bg-dark: #050505;
+            --card-bg: #1a1a1a;
+            --gold: #FFD700;
+            --gold-gradient: linear-gradient(45deg, #FFD700, #FFA500);
+            --text-gray: #888;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* --- HEADER & LEVEL BAR --- */
+        .header {
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .user-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .level-badge {
+            font-size: 12px;
+            color: var(--gold);
+            border: 1px solid var(--gold);
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+        
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: #333;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--gold-gradient);
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px var(--gold);
+        }
+
+        /* --- CONTENT AREA --- */
+        .content-section {
+            flex-grow: 1;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-y: auto;
+            padding-bottom: 90px;
+        }
+        #mine-section { display: flex; }
+
+        /* --- MAIN GAME --- */
+        .balance-container {
+            margin-top: 10px;
+            text-align: center;
+        }
+        .balance-label { color: var(--text-gray); font-size: 14px; }
+        .balance-value {
+            font-size: 48px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .butterfly-circle {
+            width: 280px;
+            height: 280px;
+            margin: 20px 0;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 215, 0, 0.15) 0%, rgba(0,0,0,0) 70%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.1s;
+            position: relative;
+        }
+        .butterfly-circle:active { transform: scale(0.95); }
+        .butterfly-icon { font-size: 150px; filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.5)); }
+
+        /* --- 8 HOUR FARMING CARD --- */
+        .farming-card {
+            width: 90%;
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+        }
+        .farm-btn {
+            background: var(--gold-gradient);
+            color: black;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .farm-btn:disabled { background: #444; color: #888; cursor: not-allowed; }
+        .claim-mode { animation: pulse 1.5s infinite; }
+
+        /* --- FRIENDS & TASKS --- */
+        .card {
+            width: 90%;
+            background: var(--card-bg);
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .referral-big {
+            font-size: 24px;
+            color: var(--gold);
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        /* --- MENU --- */
+        .menu {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(20, 20, 20, 0.95);
+            padding: 10px 0;
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            z-index: 100;
+        }
+        .menu-item {
+            color: #666;
+            font-size: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 25%;
+            transition: 0.2s;
+        }
+        .menu-item.active { color: var(--gold); transform: translateY(-2px); }
+        .menu-icon { font-size: 22px; margin-bottom: 4px; }
+
+        /* --- ANIMATION --- */
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        .plus-one {
+            position: absolute; color: white; font-size: 30px; font-weight: bold;
+            animation: floatUp 0.8s ease-out forwards; pointer-events: none; text-shadow: 0 0 10px gold;
+        }
+        @keyframes floatUp { to { transform: translateY(-100px); opacity: 0; } }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="user-row">
+            <span id="username">Butterfly Miner</span>
+            <span class="level-badge" id="level-name">Bronze</span>
+        </div>
+        <div class="progress-container">
+            <div class="progress-fill" id="level-bar"></div>
+        </div>
+    </div>
+
+    <div id="mine-section" class="content-section">
+        
+        <div class="balance-container">
+            <div class="balance-label">Total Balance</div>
+            <div class="balance-value"><img src="https://img.icons8.com/emoji/48/coin.png" width="30"> <span id="score">0</span></div>
+        </div>
+
+        <div class="butterfly-circle" id="tapBtn">
+            <div class="butterfly-icon">🦋</div>
+        </div>
+
+        <div class="farming-card">
+            <div>
+                <div style="font-weight:bold; font-size:14px;">Auto Farming</div>
+                <div style="font-size:11px; color:#aaa;" id="farm-status">8 Hours Earning</div>
+            </div>
+            <button class="farm-btn" id="farm-btn" onclick="handleFarming()">Start Farming</button>
+        </div>
+    </div>
+
+    <div id="friends-section" class="content-section">
+        <div style="font-size:80px; margin-bottom:10px;">🤝</div>
+        <h2>Invite Friends</h2>
+        <p style="color:#aaa; text-align:center;">Invite friends and get huge bonuses!</p>
+        
+        <div class="card" style="display:block; text-align:center; border:1px solid gold; background:rgba(255,215,0,0.05);">
+            <div>Referral Bonus</div>
+            <div class="referral-big">+50,000 Coins</div>
+            <div style="font-size:12px; color:#aaa;">for you and your friend</div>
+        </div>
+
+        <button class="farm-btn" style="width:80%; padding:15px; margin-top:20px;" onclick="copyLink()">Copy Invite Link</button>
+    </div>
+
+    <div id="earn-section" class="content-section">
+        <h2>Earn Coins</h2>
+        <div class="card" onclick="completeTask(1000, 'https://t.me/ButterflyCoin_Official')">
+            <span>📢 Join Telegram</span>
+            <span style="color:gold;">+1000</span>
+        </div>
+        <div class="card" onclick="completeTask(500, 'https://twitter.com')">
+            <span>🐦 Follow Twitter</span>
+            <span style="color:gold;">+500</span>
+        </div>
+    </div>
+
+    <div id="boost-section" class="content-section">
+        <h2>Boosters</h2>
+        <div class="card">
+            <div>
+                <div style="font-weight:bold;">👆 Multitap</div>
+                <div style="font-size:12px; color:#aaa;">+1 coin per tap</div>
+            </div>
+            <button class="farm-btn" onclick="buyMultitap()"><span id="tap-cost">500</span> 💰</button>
+        </div>
+    </div>
+
+    <div class="menu">
+        <div class="menu-item active" onclick="switchPage('mine', this)"><i class="fas fa-pickaxe menu-icon"></i>Mine</div>
+        <div class="menu-item" onclick="switchPage('friends', this)"><i class="fas fa-user-friends menu-icon"></i>Friends</div>
+        <div class="menu-item" onclick="switchPage('earn', this)"><i class="fas fa-coins menu-icon"></i>Earn</div>
+        <div class="menu-item" onclick="switchPage('boost', this)"><i class="fas fa-rocket menu-icon"></i>Boost</div>
+    </div>
+
+    <script>
+        // --- DATA SETUP ---
+        let score = Number(localStorage.getItem('butterfly_score')) || 0;
+        let tapPower = Number(localStorage.getItem('tap_power')) || 1;
+        let farmEndTime = Number(localStorage.getItem('farm_end')) || 0;
+        
+        // --- DOM ELEMENTS ---
+        const scoreEl = document.getElementById('score');
+        const levelNameEl = document.getElementById('level-name');
+        const levelBarEl = document.getElementById('level-bar');
+        const farmBtn = document.getElementById('farm-btn');
+        const farmStatus = document.getElementById('farm-status');
+
+        // Init Telegram User
+        const tg = window.Telegram.WebApp;
+        if(tg.initDataUnsafe?.user) {
+            document.getElementById('username').innerText = tg.initDataUnsafe.user.first_name;
+        }
+
+        // Start Loop
+        updateUI();
+        setInterval(checkFarming, 1000);
+
+        // --- TAP LOGIC ---
+        document.getElementById('tapBtn').addEventListener('click', (e) => {
+            score += tapPower;
+            saveData();
+            updateUI();
+            
+            if(navigator.vibrate) navigator.vibrate(40);
+            
+            // +1 Animation
+            const plus = document.createElement('div');
+            plus.className = 'plus-one';
+            plus.innerText = '+' + tapPower;
+            let x = e.clientX || window.innerWidth/2;
+            let y = e.clientY || window.innerHeight/2;
+            plus.style.left = x+'px'; plus.style.top = (y-50)+'px';
+            document.body.appendChild(plus);
+            setTimeout(()=>plus.remove(), 800);
+        });
+
+        // --- 8 HOUR FARMING LOGIC ---
+        function handleFarming() {
+            const now = Date.now();
+            if (farmEndTime === 0) {
+                // START Farming
+                farmEndTime = now + (8 * 60 * 60 * 1000); // 8 Hours
+                localStorage.setItem('farm_end', farmEndTime);
+                checkFarming();
+            } else if (now > farmEndTime) {
+                // CLAIM Reward
+                score += 25000; // Reward for 8 hours
+                farmEndTime = 0;
+                localStorage.setItem('farm_end', 0);
+                saveData();
+                updateUI();
+                alert("Farming Claimed! +25,000 Coins");
+            }
+        }
+
+        function checkFarming() {
+            const now = Date.now();
+            if (farmEndTime === 0) {
+                farmBtn.innerText = "Start Farming";
+                farmBtn.classList.remove('claim-mode');
+                farmBtn.disabled = false;
+                farmStatus.innerText = "Earn passive income";
+            } else if (now < farmEndTime) {
+                // Counting down
+                let timeLeft = farmEndTime - now;
+                let hours = Math.floor((timeLeft / (1000 * 60 * 60)));
+                let minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+                let seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+                farmBtn.innerText = `${hours}h ${minutes}m ${seconds}s`;
+                farmBtn.disabled = true;
+                farmStatus.innerText = "Farming...";
+            } else {
+                // Ready to Claim
+                farmBtn.innerText = "Claim Reward";
+                farmBtn.classList.add('claim-mode');
+                farmBtn.disabled = false;
+                farmStatus.innerText = "Farming Finished!";
+            }
+        }
+
+        // --- LEVEL SYSTEM ---
+        function updateUI() {
+            scoreEl.innerText = score.toLocaleString();
+            
+            // Calculate Level
+            let level = "Bronze";
+            let progress = 0;
+            
+            if(score < 50000) {
+                level = "Bronze";
+                progress = (score / 50000) * 100;
+            } else if(score < 200000) {
+                level = "Silver";
+                progress = ((score - 50000) / 150000) * 100;
+                levelNameEl.style.color = "silver";
+            } else if(score < 1000000) {
+                level = "Gold";
+                progress = ((score - 200000) / 800000) * 100;
+                levelNameEl.style.color = "gold";
+            } else {
+                level = "Diamond";
+                progress = 100;
+                levelNameEl.style.color = "#b9f2ff";
+            }
+            
+            levelNameEl.innerText = level;
+            levelBarEl.style.width = progress + "%";
+        }
+
+        // --- EXTRAS ---
+        function buyMultitap() {
+            let cost = 500 * tapPower;
+            if(score >= cost) {
+                score -= cost;
+                tapPower++;
+                localStorage.setItem('tap_power', tapPower);
+                saveData();
+                updateUI();
+                alert("Upgraded!");
+                document.getElementById('tap-cost').innerText = 500 * tapPower;
+            } else alert("Need " + cost + " coins");
+        }
+
+        function copyLink() {
+            navigator.clipboard.writeText("https://t.me/CryptoButterflyTapbot?start=ref");
+            alert("Referral Link Copied!");
+        }
+
+        function completeTask(reward, link) {
+            window.open(link, '_blank');
+            setTimeout(() => {
+                score += reward;
+                saveData();
+                updateUI();
+                alert("Task Done! +"+reward);
+            }, 2000);
+        }
+
+        function switchPage(id, btn) {
+            document.querySelectorAll('.content-section').forEach(el => el.style.display='none');
+            document.getElementById(id+'-section').style.display='flex';
+            document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function saveData() {
+            localStorage.setItem('butterfly_score', score);
+        }
+    </script>
+</body>
+</html>
